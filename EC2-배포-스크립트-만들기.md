@@ -18,12 +18,61 @@
     - **gradlew 파일**은 Gradle을 설치하지 않아도 해당 프로젝트에 한하여 Gradle을 사용할 수 있도록 하는 Wrapper 파일이다.
     - .gitignore 등으로 실행에 필요한 .properties 파일 등이 GitHub Repository에 없는 경우 에러가 발생할 수 있다.
 
-      <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168272640-69acf32a-40a3-4488-8d98-1fb397b0dffc.png">
+### 1-1) Build Failed Error
+- `./gradlew test` 명령을 입력했을 때 다음과 같이 에러 문구가 출력되었다.
+
+  <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168272640-69acf32a-40a3-4488-8d98-1fb397b0dffc.png">
     
+  ```linux
+  * What went wrong: 
+  Execution failed for task ':compileQuerydsl'.
+  > invalid source release: 11
+  ```
+
+- 이는 EC2의 Java 버전과 프로젝트 실행을 위한 Java 버전의 차이로 인해 발생한 문제였다.
+  - 프로젝트의 build.gradle 파일을 살펴보면 Java 11로 설정되어 있는 것을 볼 수 있다.
+    ```java
+    group = 'org.project'
+    version = '0.0.1-SNAPSHOT'
+    sourceCompatibility = '11'
+    ```
+  - 하지만 EC2에는 Java 1.8로 설정된 것을 확인할 수 있었다.
+  
+    ![image](https://user-images.githubusercontent.com/66625672/168291919-8caa739b-a9e0-4aca-aaf9-79ef18b42ad1.png)
+    
+- 이 문제를 해결하기 위해 서버에 올린 Java의 버전을 다음의 명령으로 업데이트하였다.
+
+  ```linux
+  sudo yum install java-11-amazon-corretto-headless
+  sudo alternatives --config java
+  ```
+
+- 명령어를 입력하면 설치되어 있는 Java 버전 목록과 현재 활성화 되어 있는 버전을 알려준다.
+- 새로 설치한 버전을 선택한 뒤 다시 확인해 보면 성공적으로 Java 버전이 변경된 것을 확인할 수 있다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168293670-59814482-e379-45fa-a41f-53687d81600e.png)
+  
+### 1-2) Test Failed
+- Java 버전 변경 이후 `./deploy.sh` 명령을 다시 실행했지만, 이번에는 다른 에러가 발생하였다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168294005-4cf016f7-3c32-4369-9950-af2d756e03cb.png)
+  
+  ```
+  * What went wrong:
+  Execution failed for task ':test'.
+  > There were failing tests. See the report at: file:///home/ec2-user/app/step1/NFT_backend/build/reports/tests/test/index.html
+  ```
+
+- 확실하지는 않지만 현재 서버와 RDS를 연결하는 과정이 진행되지 않아 기존의 DB에 접근하지 못하는 것이 원인처럼 보였다.
+- 우선 모든 테스트 코드를 임시방편으로 주석 처리한 뒤 `git pull`을 진행했다.
+- 이후 다시 `./deploy.sh` 명령을 실행한 결과 에러 문구가 사라진 것을 확인할 수 있었다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168301877-e6b0c024-7ddb-4fdf-b431-b9cf65532904.png)
+
 ---
 
 ## 2) 배포 스크립트 만들기
-- 배포를 수행할 때마다 위 명령어들을 일일이 실행하는 것은 번거롭기 때문에 이를 **쉘 스크립트**로 작성하여 스크립트 실행으로 대체할 수 있다.
+- 배포를 수행할 때마다 위 명령어들을 일일이 실행하는 것은 번거롭기 때문에 이를 **쉘 스크립트**로 대체하면 좋다.
 - Clone을 진행한 위치에 `vim ~/app/step1/NFT_backend/deploy.sh` 명령으로 **deploy.sh 파일**을 생성하여 vim으로 편집한다.
 
   ```linux
