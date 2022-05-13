@@ -18,7 +18,7 @@
     - **gradlew 파일**은 Gradle을 설치하지 않아도 해당 프로젝트에 한하여 Gradle을 사용할 수 있도록 하는 Wrapper 파일이다.
     - .gitignore 등으로 실행에 필요한 .properties 파일 등이 GitHub Repository에 없는 경우 에러가 발생할 수 있다.
 
-    <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168272640-69acf32a-40a3-4488-8d98-1fb397b0dffc.png">
+      <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168272640-69acf32a-40a3-4488-8d98-1fb397b0dffc.png">
     
 ---
 
@@ -84,7 +84,7 @@
     - 이러한 문제를 해결하기 위해 `nohub` 명령어로 Application이 계속 구동되도록 함
 
 - 생성한 스크립트에 `chmod +x ./deploy.sh` 명령으로 실행 권한을 주고 `./deploy.sh` 명령으로 실행할 수 있다.
-- 실행 시 로그가 출력되고, Application이 실행되면 vim nohub.out` 명령으로 **nohub.out 파일**을 열어 로그를 확인할 수 있다. 
+- 실행 시 로그가 출력되고, Application이 실행되면 `vim nohub.out` 명령으로 **nohub.out 파일**을 열어 로그를 확인할 수 있다. 
 
 ---
 
