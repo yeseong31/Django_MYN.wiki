@@ -4,4 +4,5 @@
 - [My Spring Boot Project Wiki](https://github.com/yeseong31/Study_SpringBoot_Project/wiki)
 - [Amazon EC2](https://github.com/yeseong31/NFT_backend/wiki/Amazon-EC2)
 - [Amazon RDS](https://github.com/yeseong31/NFT_backend/wiki/Amazon-RDS)
+- [EC2 배포 스크립트](https://github.com/yeseong31/NFT_backend/wiki/EC2-%EB%B0%B0%ED%8F%AC-%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EB%A7%8C%EB%93%A4%EA%B8%B0)
 - [Travis CI](https://github.com/yeseong31/NFT_backend/wiki/Travis-CI)
