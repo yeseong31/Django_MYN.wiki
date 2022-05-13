@@ -1,5 +1,3 @@
-# EC2서버에 프로젝트를 배포하는 방법
-
 ## 1) EC2에 프로젝트 Clone
 - PuTTY를 이용하여 [Amazon Linux 서버 설정](https://github.com/yeseong31/NFT_backend/wiki/Amazon-EC2#5-amazon-linux-%EC%84%9C%EB%B2%84-%EC%84%A4%EC%A0%95)을 모두 마친 후 진행한다.
 
