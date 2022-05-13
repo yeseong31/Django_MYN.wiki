@@ -1,3 +1,5 @@
+# EC2서버에 프로젝트를 배포하는 방법
+
 ## 1) EC2에 프로젝트 Clone
 - PuTTY를 이용하여 [Amazon Linux 서버 설정](https://github.com/yeseong31/NFT_backend/wiki/Amazon-EC2#5-amazon-linux-%EC%84%9C%EB%B2%84-%EC%84%A4%EC%A0%95)을 모두 마친 후 진행한다.
 
@@ -136,5 +138,31 @@
 ---
 
 ## 3) 외부 SECURITY 파일 등록
-- 현재 GitHub Repository에는 application.properties 등의 파일이 .gitignore에 등록되어 있는 상태이기 때문에 서버가 비정상적으로 동작한다.
+- 현재 GitHub에는 .properties 파일이 .gitignore에 등록되어 있는 상태이기 때문에 서버가 비정상적으로 동작한다.
 - Application의 정상적인 실행을 위해 **서버에서 직접 이 설정들을 가지고 있도록** 해야 한다.
+
+* 먼저 step1이 아닌 app 디렉토리, 즉 Clone을 진행한 디렉토리의 상위 디렉토리로 이동한다.
+* 이후 해당 위치에 .properties 파일을 생성하고, 프로젝트의 .properties 파일의 내용을 복사한다.
+
+  ```linux
+  vim /home/ec2-user/app/application.properties
+  vim /home/ec2-user/app/application-oauth.properties
+  ```
+  
+* 그리고 이 .properties 파일을 서버에서 쓸 수 있도록 **deploy.sh 파일**을 수정한다.
+
+  ```linux
+  nohup java -jar \
+          -Dspring.config.location=/home/ec2-user/app/application.properties,/home/ec2-user/app/application-oauth.properties \
+          $REPOSITORY/$JAR_NAME 2>&1 &
+  ```
+  
+  - `-Dspring.config.location`
+    - Spring 설정 파일의 위치를 지정함
+    - classpath가 붙으면 jar 안에 있는 resulrces 디렉토리를 기준으로 경로가 생성됨
+  
+* 수정 후 다시 `./deploy.sh` 명령을 입력하여 설정을 마무리한다.
+
+---
+
+## 4) RDS 접근
