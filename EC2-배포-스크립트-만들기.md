@@ -147,13 +147,15 @@
   ```linux
   vim /home/ec2-user/app/application.properties
   vim /home/ec2-user/app/application-oauth.properties
+  vim /home/ec2-user/app/application-real-db.properties
+  vim /home/ec2-user/app/application-upload.properties
   ```
   
 * 그리고 이 .properties 파일을 서버에서 쓸 수 있도록 **deploy.sh 파일**을 수정한다.
 
   ```linux
   nohup java -jar \
-          -Dspring.config.location=/home/ec2-user/app/application.properties,/home/ec2-user/app/application-oauth.properties \
+          -Dspring.config.location=classpath:application.properties,/home/ec2-user/app/application-real-db.properties,/home/ec2-user/app/application-upload.properties,/home/ec2-user/app/application-oauth.properties \
           $REPOSITORY/$JAR_NAME 2>&1 &
   ```
   
