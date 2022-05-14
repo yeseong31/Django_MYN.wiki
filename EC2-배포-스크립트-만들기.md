@@ -23,7 +23,7 @@
 
   <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168272640-69acf32a-40a3-4488-8d98-1fb397b0dffc.png">
     
-  ```linux
+  ```unix
   * What went wrong: 
   Execution failed for task ':compileQuerydsl'.
   > invalid source release: 11
@@ -42,7 +42,7 @@
     
 - 이 문제를 해결하기 위해 서버에 올린 Java의 버전을 다음의 명령으로 업데이트하였다.
 
-  ```linux
+  ```unix
   sudo yum install java-11-amazon-corretto-headless
   sudo alternatives --config java
   ```
@@ -75,7 +75,7 @@
 - 배포를 수행할 때마다 위 명령어들을 일일이 실행하는 것은 번거롭기 때문에 이를 **쉘 스크립트**로 대체하면 좋다.
 - Clone을 진행한 위치에 `vim ~/app/step1/NFT_backend/deploy.sh` 명령으로 **deploy.sh 파일**을 생성하여 vim으로 편집한다.
 
-  ```linux
+  ```unix
   #!/bin/bash
 
   REPOSITORY=/home/ec2-user/app/step1
@@ -144,7 +144,7 @@
 * 먼저 step1이 아닌 app 디렉토리, 즉 Clone을 진행한 디렉토리의 상위 디렉토리로 이동한다.
 * 이후 해당 위치에 .properties 파일을 생성하고, 프로젝트의 .properties 파일의 내용을 복사한다.
 
-  ```linux
+  ```unix
   vim /home/ec2-user/app/application.properties
   vim /home/ec2-user/app/application-oauth.properties
   vim /home/ec2-user/app/application-real-db.properties
@@ -153,7 +153,7 @@
   
 * 그리고 이 .properties 파일을 서버에서 쓸 수 있도록 **deploy.sh 파일**을 수정한다.
 
-  ```linux
+  ```unix
   nohup java -jar \
           -Dspring.config.location=classpath:application.properties,/home/ec2-user/app/application-real-db.properties,/home/ec2-user/app/application-upload.properties,/home/ec2-user/app/application-oauth.properties \
           $REPOSITORY/$JAR_NAME 2>&1 &
