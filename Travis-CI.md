@@ -292,3 +292,116 @@
 - 또한 EC2 서버에서 방금 생성한 zip 디렉토리로도 확인할 수 있다.
 
   ![image](https://user-images.githubusercontent.com/66625672/168429402-5eeed0f7-231e-47ef-a835-0675fe7e72da.png)
+
+---
+
+## 5) 배포 자동화 구성
+- Travis CI, S3, CodeDeploy 연동까지 구현되었으므로 실제로 Jar 파일을 배포하여 실행해 보도록 한다.
+
+1. 프로젝트의 최상위 디렉토리에 'scripts' 디렉토리를 생성한 후 **deploy.sh** 파일을 다음과 같이 작성한다.
+
+    ```console
+    #!/bin/bash
+
+    REPOSITORY=/home/ec2-user/app/step2
+    PROJECT_NAME=NFT_backend
+
+    echo "> Build 파일 복사"
+    cp $REPOSITORY/zip/*.war $REPOSITORY/
+
+    echo "> 현재 구동 중인 애플리케이션 pid 확인"
+    CURRENT_PID=$(pgrep -fl $PROJECT_NAME | grep jar | awk '{pring $1}')
+
+    echo "> 현재 구동 중인 애플리케이션 pid: $CURRENT_PID"
+
+    if [ -z "$CURRENT_PID" ]; then
+      echo "> 현재 구동 중인 애플리케이션이 없으므로 종료하지 않습니다."
+    else
+      echo "> kill -15 $CURRENT_PID"
+      kill -15 $CURRENT_PID
+      sleep 5
+    fi
+
+    echo "> 새 애플리케이션 배포"
+    JAR_NAME=$(ls -tr $REPOSITORY/*.war | tail -n 1)
+
+    echo "> JAR Name: $JAR_NAME"
+
+    echo "> $JAR_NAME 에 실행 권한 추가"
+    chmod +x $JAR_NAME
+
+    echo "> $JAR_NAME 실행"
+    nohup java -jar \
+      -Dspring.config.location=/home/ec2-user/app/application.properties,/home/ec2-user/app/application-oauth.properties \
+      $JAR_NAME > $REPOSITORY/nohup.out 2>&1 &
+    ```
+
+    - `CURRENT_PID`
+      - 현재 수행 중인 Spring Boot Application의 process id
+      - 실행 중인 Application을 종료시키기 위해 필요
+    - `chmod +x $JAR_NAME`
+      - nohup으로 실행할 수 있도록 권한을 추가
+    - `$JAR_NAME > $REPOSITORY/nohup.out 2>&1 &`
+      - nohup 실행 시 CodeDeploy는 무한 대기 상태에 빠지게 되므로 **nohup.out 파일**을 표준 입출력용을 별도로 사용함
+      - 이렇게 하지 않으면 nohup.out 파일이 생기지 않고, CodeDeploy 로그에 표준 입출력이 됨
+  
+- **.travis.yml 파일**의 내용을 수정한다.
+
+  ```yml
+  # Travis CI에서 빌드하여 만든 Jar 파일을 S3에 올릴 수 있도록 하는 코드를 추가
+  before_deploy:
+  #  - zip -r myn *
+  #  - mkdir -p deploy
+  #  - mv myn.zip deploy/myn.zip
+    - mkdir -p before-deploy           # zip에 포함시킬 파일들을 담을 디렉토리를 생성
+    - cp scripts/*.sh before-deploy/   # before-deploy에는 zip 파일에 포함시킬 파일들을 저장함
+    - cp appspec.yml before-deploy/
+    - cp build/libs/*.war before-deploy/
+    - cd before-deploy && zip -r before-deploy *  # before-deploy로 이동 후 전체 파일을 압축
+    - cd ../ && mkdir -p deploy   # 상위 디렉토리로 이동 후 deploy 디렉토리 생성
+    - mv before-deploy/before-deploy.zip deploy/myn.zip   # deploy로 zip 파일 이동
+  ```
+  
+- 이어서 **appspec.yml 파일**의 내용을 수정한다.
+
+  ```yml
+  version: 0.0
+  os: linux
+  files:
+    - source:  /
+      destination: /home/ec2-user/app/step2/zip/
+      overwrite: yes
+  
+  # CodeDeploy에서 EC2 서버로 넘겨준 파일들을 모두 'ec2-user' 권한을 가지도록 함
+  permissions:
+    - object: /
+      pattern: "**"
+      owner: ec2-user
+      group: ec2-user
+
+  # CodeDeploy 배포 단계에서 실행할 명령어를 저장
+  # ApplicationStart 단계에서 deploy.sh를 'ec2-user' 권한으로 실행
+  hooks:
+    ApplicationStart:
+      - location: deploy.sh
+        timeout: 60
+        runas: ec2-user
+  ```
+  
+- 이후 `git push` 명령으로 Travis CI가 동작한다면 다음처럼 war 파일이 배포됨을 확인할 수 있다.
+
+  <img width="617" alt="image" src="https://user-images.githubusercontent.com/66625672/168439322-6d660b15-4e31-4f9b-a198-a1a9ce56c25b.png">
+  
+
+### 5-1) Jar 파일 배포 불가 ▶ War 파일 배포 진행
+- EC2에 프로젝트를 배포할 때 Jar 파일로 배포할 경우 다음과 같이 에러가 발생한다.
+
+  <img width="520" alt="image" src="https://user-images.githubusercontent.com/66625672/168439629-c6b0ad8d-d789-4b6d-8b9a-74bc079e05e7.png">
+  
+- 이 문제는 프로젝트를 생성할 당시 'Packaging' 방법을 War로 선택한 것과 연관되어 있다. 
+
+  ![image](https://user-images.githubusercontent.com/66625672/168439493-7e2fd2c6-b059-4c27-9cba-ccb6bfedf408.png)
+
+- 본인의 경우 Jar 파일로 배포가 불가능하여 War 파일로 배포하도록 코드를 수정하였고, 정상적으로 배포가 이루어졌다.
+- 상기 코드(deploy.sh 파일과 .travis.yml 파일)는 **War 파일로 배포를 진행하도록 수정된 코드**인 점을 참고하자.
+- Jar 파일로 배포하고자 할 경우 코드 내에 포함된 'war'을 'jar'로 바꾸어 진행하면 된다.
