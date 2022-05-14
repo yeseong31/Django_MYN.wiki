@@ -407,3 +407,15 @@
 - Jar 파일로 배포하고자 할 경우 코드 내에 포함된 'war'을 'jar'로 바꾸어 진행하면 된다.
 
   <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168440045-105d4c66-616a-4d77-a2f9-46fa09a8a91c.png">
+
+---
+
+## 6) CodeDeploy 로그 확인
+- CodeDeploy와 같이 AWS 서비스에서는 오류가 발생했을 때 로그를 찾는 방법을 모르면 문제를 해결하기 어렵다.
+- CodeDeploy에 대한 대부분의 내용은 PuTTY에서 `/opt/codedeploy-agent/deployment-root`의 위치로 이동하여 확인할 수 있다.
+  
+  <img width="680" alt="image" src="https://user-images.githubusercontent.com/66625672/168440160-5dd75e7d-d9b7-4606-9d41-93f3659268cf.png">
+
+  - 이 위치에는 CodeDeploy로 이루어지는 배포 내용 중 표준 입출력 내용에 대한 내용이 저장된다.
+  - 표시된 이름 중 최상단의 디렉토리명은 **CodeDeploy ID**이다.
+    - 해당 위치에는 **배포한 단위별로 배포 파일들이 저장**되어 있으며 사용자마다 고유한 ID가 생성되어 각자 다른 ID가 발급된다.
