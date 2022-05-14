@@ -33,6 +33,141 @@
 ### [.travis.yml 파일 설정]
 1. 프로젝트의 build.gradle과 같은 위치(최상위 디렉터리)에 .travis.yml 파일을 생성한다.
   
-    ```java
-    
+    ```yml
+    language: java
+    jdk:
+      - openjdk11
+
+    # 어느 branch에 push될 때 Travis CI를 실행할지 결정
+    branches:
+      only:
+        - master
+
+    # gradlew에 대항 실행 권한을 추가
+    before_install:
+      - chmod +x ./gradlew
+
+    # Travis CI 서버의 Home
+    # Gradle을 통해 의존성을 받으면 이를 해당 디렉터리에 cache하여 같은 의존성은 다음 배포 때부터 다시 받지 않도록 설정
+    cache:
+      directories:
+        - '$HOME/.m2/repository'
+        - '$HOME/.gradle'
+
+    # master 브랜치에 Push되었을 때 수행하는 명령어
+    # 여기에서는 프로젝트 내부에 둔 gradlew 파일을 통해 clean & build를 수행
+    script: "./gradlew clean build"
+
+    # CI 실행 완료 시 메일로 알람
+    notifications:
+      email:
+        recipients:
+          - yeseong31@naver.com
     ```
+    
+---
+
+## 3) Travis CI와 AWS S3 연동
+- **S3**란 AWS에서 제공하는 파일 서버로, 이미지 파일을 비롯한 정적 하일 및 배포 파일들을 관리할 수 있는 서버이다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168425653-40f178c9-8cc5-46be-8b62-c3c1159655e0.png)
+  
+    - 실제 배포는 **AWS CodeDeploy 서비스**를 이용하는데 그 전에 **Jar 파일을 전달하기 위해** S3 연동이 필요하다.
+    - CodeDeploy는 저장 기능이 없어 Travis CI의 빌드 결과물을 받아서 보관할 수 없기 때문에 S3가 필요하기도 하다.
+    - 웬만하면 빌드와 배포는 분리하여 작업을 수행하는 것이 좋다.
+
+### [AWS Key 발급]
+- AWS 서비스에는 외부 서비스가 접근할 수 없기 때문에 **접근 가능한 권한을 가진 key**를 생성할 필요가 있다.
+- AWS에는 인증 관련 기능 서비스인 **IAM**(Identity and Access Management)이 있다.
+
+1. AWS IAM 서비스 홈페이지로 이동하여 '사용자' 탭의 '사용자 추가' 버튼을 클릭한다.
+2. 생성할 사용자의 이름과 액세스 유형을 선택한다.
+
+    ![image](https://user-images.githubusercontent.com/66625672/168425962-aa7b72d1-f770-40a1-9e7b-f00cb52e9ca4.png)
+    
+3. 권한 설정 방식은 '기존 정책 직접 연결'을 선택하여 다음의 항목을 추가한다.
+    - AmazonS3FullAccess
+    - AWSCodeDeployFullAccess
+
+4. 태그는 선택사항이므로 필요하다면 값을 지정한다.
+    - **Name**: springboot_travis_deploy_project_nft
+
+5. 입력한 정보를 확인한 후 '사용자 만들기' 버튼을 클릭하여 과정을 완료한다.
+6. 사용자를 만들면 **액세스 키**와 **비밀 액세스 키**가 생성되는 것을 확인할 수 있다.
+
+### [Travis CI에 Key 등록]
+1. [Travis CI](https://www.travis-ci.com/)의 설정 화면으로 이동한다.
+2. 'Environment Variables' 항목에 다음의 변수를 등록한다.
+    - **AWS_ACCESS_KEY**: IAM 액세스 키 ID
+    - **AWS_SECRET_KEY**: IAM 비밀 액세스 키
+
+### [S3 버킷 생성]
+- S3가 Travis CI에 생성된 Build 파일을 저장하도록 구성하고, AWS CodeDeploy에서 배포 파일로 가져가도록 구성한다.
+
+1. [AWS S3 서비스 홈페이지](http://s3.console.aws.amazon.com/s3/home)로 이동하여 '버밋 만들기' 버튼을 클릭한다.
+2. 버킷 생성을 위한 과정을 진행한다.
+
+    ![image](https://user-images.githubusercontent.com/66625672/168426573-080af704-3dbb-44ba-b4e1-a504f042e0ed.png)
+    
+    - 버킷명은 배포할 zip 파일이 모여 있는 장소임을 의미하도록 작성하는 것이 좋다.
+    - '퍼블릭 액세스 설정'은 **모든 퍼블릭 액세스 차단**으로 설정해야 한다.
+      - 실제 서비스에서 Jar 파일이 퍼블릭일 경우 코드나 설정값, 주요 키 값들이 모두 공개될 수 있기 때문
+
+3. **.travis.yml 파일**의 내용을 수정한다.
+
+  ```yml
+  language: java
+  jdk:
+    - openjdk11
+
+  # 어느 branch에 push될 때 Travis CI를 실행할지 결정
+  branches:
+    only:
+      - master
+
+  # gradlew에 대항 실행 권한을 추가
+  before_install:
+    - chmod +x ./gradlew
+
+  # Travis CI 서버의 Home
+  # Gradle을 통해 의존성을 받으면 이를 해당 디렉터리에 cache하여 같은 의존성은 다음 배포 때부터 다시 받지 않도록 설정
+  cache:
+    directories:
+      - '$HOME/.m2/repository'
+      - '$HOME/.gradle'
+
+  # master 브랜치에 Push되었을 때 수행하는 명령어
+  # 여기에서는 프로젝트 내부에 둔 gradlew 파일을 통해 clean & build를 수행
+  script: "./gradlew clean build"
+
+  # Travis CI에서 빌드하여 만든 Jar 파일을 S3에 올릴 수 있도록 하는 코드를 추가
+  # CodeDeploy는 JAR 팡리을 인식하지 못하므로 zip 파일로 압축함 (본인의 프로젝트 이름:  myn)
+  before_deploy:
+    - zip -r myn *
+    - mkdir -p deploy
+    - mv myn.zip deploy/myn.zip
+
+  # S3로 파일 업로드 혹은 CodeDeploy로 배포 등 외부 서비스와 연동될 행위들을 선언
+  deploy:
+    - provider: s3
+      access_key_id: $AWS_ACCESS_KEY        # Travis repo settings에 설정된 값
+      secret_access_key: $AWS_SECRET_KEY # Travis repo settings에 설정된 값
+      bucket: myn-springboot-build              # S3 버킷
+      region: ap-northeast-2
+      skip_cleanup: true
+      acl: private           # zip 파일 접근을 private으로
+      local_dir: deploy   # before_deploy에서 생성한 디렉토리
+      wait-until-deployed: true
+
+  # CI 실행 완료 시 메일로 알람
+  notifications:
+    email:
+      recipients:
+        - yeseong31@naver.com
+  ```
+  
+- `git push`를 진행하면 Travis CI에서 자동으로 빌드가 진행되는 것을 확인할 수 있다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168427011-1cbf05dc-6675-4583-9619-b2e42a604d3b.png)
+  
+  ![image](https://user-images.githubusercontent.com/66625672/168427035-b1c92b06-71c2-4d68-8196-608c5d40f310.png)
