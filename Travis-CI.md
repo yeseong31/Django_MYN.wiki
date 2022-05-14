@@ -296,7 +296,7 @@
 ---
 
 ## 5) 배포 자동화 구성
-- Travis CI, S3, CodeDeploy 연동까지 구현되었으므로 실제로 Jar 파일을 배포하여 실행해 보도록 한다.
+- Travis CI, S3, CodeDeploy 연동까지 구현되었으므로 실제로 **War 파일**을 배포하여 실행해 보도록 한다.
 
 1. 프로젝트의 최상위 디렉토리에 'scripts' 디렉토리를 생성한 후 **deploy.sh** 파일을 다음과 같이 작성한다.
 
@@ -405,3 +405,5 @@
 - 본인의 경우 Jar 파일로 배포가 불가능하여 War 파일로 배포하도록 코드를 수정하였고, 정상적으로 배포가 이루어졌다.
 - 상기 코드(deploy.sh 파일과 .travis.yml 파일)는 **War 파일로 배포를 진행하도록 수정된 코드**인 점을 참고하자.
 - Jar 파일로 배포하고자 할 경우 코드 내에 포함된 'war'을 'jar'로 바꾸어 진행하면 된다.
+
+  <img width="624" alt="image" src="https://user-images.githubusercontent.com/66625672/168440045-105d4c66-616a-4d77-a2f9-46fa09a8a91c.png">
