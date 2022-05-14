@@ -115,56 +115,56 @@
 
 3. **.travis.yml 파일**의 내용을 수정한다.
 
-  ```yml
-  language: java
-  jdk:
-    - openjdk11
+    ```yml
+    language: java
+    jdk:
+      - openjdk11
 
-  # 어느 branch에 push될 때 Travis CI를 실행할지 결정
-  branches:
-    only:
-      - master
+    # 어느 branch에 push될 때 Travis CI를 실행할지 결정
+    branches:
+      only:
+        - master
 
-  # gradlew에 대항 실행 권한을 추가
-  before_install:
-    - chmod +x ./gradlew
+    # gradlew에 대항 실행 권한을 추가
+    before_install:
+      - chmod +x ./gradlew
 
-  # Travis CI 서버의 Home
-  # Gradle을 통해 의존성을 받으면 이를 해당 디렉터리에 cache하여 같은 의존성은 다음 배포 때부터 다시 받지 않도록 설정
-  cache:
-    directories:
-      - '$HOME/.m2/repository'
-      - '$HOME/.gradle'
+    # Travis CI 서버의 Home
+    # Gradle을 통해 의존성을 받으면 이를 해당 디렉터리에 cache하여 같은 의존성은 다음 배포 때부터 다시 받지 않도록 설정
+    cache:
+      directories:
+        - '$HOME/.m2/repository'
+        - '$HOME/.gradle'
 
-  # master 브랜치에 Push되었을 때 수행하는 명령어
-  # 여기에서는 프로젝트 내부에 둔 gradlew 파일을 통해 clean & build를 수행
-  script: "./gradlew clean build"
+    # master 브랜치에 Push되었을 때 수행하는 명령어
+    # 여기에서는 프로젝트 내부에 둔 gradlew 파일을 통해 clean & build를 수행
+    script: "./gradlew clean build"
 
-  # Travis CI에서 빌드하여 만든 Jar 파일을 S3에 올릴 수 있도록 하는 코드를 추가
-  # CodeDeploy는 JAR 팡리을 인식하지 못하므로 zip 파일로 압축함 (본인의 프로젝트 이름:  myn)
-  before_deploy:
-    - zip -r myn *
-    - mkdir -p deploy
-    - mv myn.zip deploy/myn.zip
+    # Travis CI에서 빌드하여 만든 Jar 파일을 S3에 올릴 수 있도록 하는 코드를 추가
+    # CodeDeploy는 JAR 팡리을 인식하지 못하므로 zip 파일로 압축함 (본인의 프로젝트 이름:  myn)
+    before_deploy:
+      - zip -r myn *
+      - mkdir -p deploy
+      - mv myn.zip deploy/myn.zip
 
-  # S3로 파일 업로드 혹은 CodeDeploy로 배포 등 외부 서비스와 연동될 행위들을 선언
-  deploy:
-    - provider: s3
-      access_key_id: $AWS_ACCESS_KEY        # Travis repo settings에 설정된 값
-      secret_access_key: $AWS_SECRET_KEY # Travis repo settings에 설정된 값
-      bucket: myn-springboot-build              # S3 버킷
-      region: ap-northeast-2
-      skip_cleanup: true
-      acl: private           # zip 파일 접근을 private으로
-      local_dir: deploy   # before_deploy에서 생성한 디렉토리
-      wait-until-deployed: true
+    # S3로 파일 업로드 혹은 CodeDeploy로 배포 등 외부 서비스와 연동될 행위들을 선언
+    deploy:
+      - provider: s3
+        access_key_id: $AWS_ACCESS_KEY        # Travis repo settings에 설정된 값
+        secret_access_key: $AWS_SECRET_KEY # Travis repo settings에 설정된 값
+        bucket: myn-springboot-build              # S3 버킷
+        region: ap-northeast-2
+        skip_cleanup: true
+        acl: private           # zip 파일 접근을 private으로
+        local_dir: deploy   # before_deploy에서 생성한 디렉토리
+        wait-until-deployed: true
 
-  # CI 실행 완료 시 메일로 알람
-  notifications:
-    email:
-      recipients:
-        - yeseong31@naver.com
-  ```
+    # CI 실행 완료 시 메일로 알람
+    notifications:
+      email:
+        recipients:
+          - yeseong31@naver.com
+    ```
   
 - `git push`를 진행하면 Travis CI에서 자동으로 빌드가 진행되는 것을 확인할 수 있다.
 
