@@ -171,3 +171,124 @@
   ![image](https://user-images.githubusercontent.com/66625672/168427011-1cbf05dc-6675-4583-9619-b2e42a604d3b.png)
   
   ![image](https://user-images.githubusercontent.com/66625672/168427035-b1c92b06-71c2-4d68-8196-608c5d40f310.png)
+  
+---
+
+## 4) Travis CI와 S3, CodeDeploy 연동
+- CodeDeploy를 이용하기 전에 배포 대상인 EC2가 CodeDeploy를 연동 받을 수 있도록 IAM 역할을 하나 생성해야 한다.
+
+  > **IAM 사용자와 역할의 차이**
+  > 
+  > **역할**은 AWS 서비스에만 할당할 수 있는 권한을 말한다. (EC2, CodeDeploy, SQS 등)
+  > 
+  > **사용자**는 AWS 서비스 외에 사용할 수 있는 권한을 말한다. (로컬 PC, IDC 서버 등)
+
+### [EC2에 IAM 역할 추가하기]
+1. AWS IAM 서비스 홈페이지로 이동하여 '역할' 탭의 '역할 만들기' 버튼을 클릭한다.
+2. 신뢰할 수 있는 엔티티를 선택한다.
+    
+    ![image](https://user-images.githubusercontent.com/66625672/168427349-cbeae4af-b5c2-4285-ad41-9261d9fff98f.png)
+    
+3. 권한 정책으로는 다음의 항목을 선택한다.
+    - AmazonEC2RoleforAWSCodeDeploy
+
+4. 태그를 추가한 후 역할의 이름까지 등록하는 것으로 과정을 완료한다.
+
+5. 해당 역할을 EC2 인스턴스의 역할로 등록한다.
+
+    ![image](https://user-images.githubusercontent.com/66625672/168427597-f33d10cc-8cc1-4d8c-9d85-c1b0105c85c1.png)
+
+6. 인스턴스를 재부팅한다.
+
+### [CodeDeploy Agent 설치]
+- **CodeDeploy**는 AWS의 배포 서비스로 오토 스케일링 그룹/블루 그린/롤링/EC2 단독 배포 등을 지원한다.
+- PuTTY를 실행하여 다음의 명령을 순차적으로 입력한다.
+
+  ```console
+  wget https://aws-codedeploy-ap-northeast-2.s3.ap-northeast-2.amazonaws.com/latest/install
+  chmod +x ./install
+  sudo ./install auto
+  ```
+  
+  - `/usr/bin/env: ruby: No such file or directory` 문구가 출력된다면 다음의 명령을 입력한다.
+  
+    ```console
+    sudo yum install ruby
+    ```
+  
+- 설치가 완료된다면 다음의 명령으로 Agent가 정상적으로 실행되는지 확인할 수 있다.
+
+  ```console
+  sudo service codedeploy-agent status
+  ```
+  
+  ![image](https://user-images.githubusercontent.com/66625672/168428062-261febef-adc5-4aab-98f4-80ba7b9525a1.png)
+  
+### [CodeDeploy를 위한 권한 생성]
+- IAM 역할 추가 과정을 통해 CodeDeploy 권한을 생성한다.
+  
+  - **역할 이름**: codedeploy-myn-role
+  - **권한 정책**: AWSCodeDeployRole
+
+### [CodeDeploy Application 생성]
+- AWS CodeDeploy 서비스 홈페이지로 이동하여 '애플리케이션' 탭을 눌러 생성한다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168429133-9a6f52a0-88a5-466e-9055-8c1e32464607.png)
+  
+- 애플리케이션과 함께 배포 그룹도 생성한다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168429184-fafc30e8-ff18-4f1a-b380-07fe41eb70f6.png)
+  
+  - '로드 밸런서' 항목은 비활성화 하는 것으로 진행한다.
+
+
+### [Travis CI, S3, CodeDeploy 연동]
+- PuTTY를 실행하여 다음과 같이 디렉토리를 생성한다.
+
+  ```console
+  mkdir ~/app/step2 && mkdir ~/app/step2/zip
+  ```
+
+- AWS CodeDeploy 설정은 **appspec.yml 파일**을 생성하여 진행한다.
+
+  ```yml
+  version: 0.0
+  os: linux
+  files:
+    - source:  /
+      destination: /home/ec2-user/app/step2/zip/
+      overwrite: yes
+  ```
+  
+- **.travis.yml 파일**에 다음의 내용을 추가한다.
+
+  ```yml
+  deploy:
+    - provider: s3
+      access_key_id: $AWS_ACCESS_KEY           # Travis repo settings에 설정된 값
+      secret_access_key: $AWS_SECRET_KEY    # Travis repo settings에 설정된 값
+      bucket: myn-springboot-build                 # S3 버킷
+      region: ap-northeast-2
+      skip_cleanup: true
+      acl: private                # zip 파일 접근을 private으로
+      local_dir: deploy        # before_deploy에서 생성한 디렉토리
+      wait-until-deployed: true
+    - provider: codedeploy
+      access_key_id: $AWS_ACCESS_KEY         # Travis repo settings에 설정된 값
+      secret_access_key: $AWS_SECRET_KEY  # Travis repo settings에 설정된 값
+      bucket: myn-springboot-build               # S3 버킷
+      key: myn.zip                          # 빌드 파일을 압축해서 전달
+      bundle_type: zip                    # 압축 확장자
+      application: myn-application                           # 웹 콘솔에서 등록한 CodeDeploy 애플리케이션
+      deployment_group: myn-application-group         # 웹 콘솔에서 등록한 CodeDeploy 배포 그룹
+      region: ap-northeast-2
+      wait-until-deployed: true
+  ```
+
+- 배포가 정상적으로 이루어진 것은 배포 그룹의 배포 내역을 통해 확인할 수 있다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168429331-c93ed72c-1e9e-4a04-908f-7dae19451fc7.png)
+  
+- 또한 EC2 서버에서 방금 생성한 zip 디렉토리로도 확인할 수 있다.
+
+  ![image](https://user-images.githubusercontent.com/66625672/168429402-5eeed0f7-231e-47ef-a835-0675fe7e72da.png)
