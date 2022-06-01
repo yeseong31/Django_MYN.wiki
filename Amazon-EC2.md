@@ -1,15 +1,17 @@
-## 클라우드 서비스
-- 클라우드 서비스를 제공하는 방법에는 다음의 3가지가 있다.
+## 클라우드 서비스란?
+- 서버나 소프트웨어 등 IT 자원을 인터넷을 기반으로 이용자에게 제공해 주는 서비스
 
-1. **IaaS**(Infrastructure as a Service)
+### [ 클라우드 서비스를 제공하는 방법 ]
+
+1. **IaaS** (Infrastructure as a Service)
     - 기존 물리 장비를 미들웨어와 함께 묶어둔 추상화 서비스
     - 가상머신, 스토리지, 네트워크, 운영체제 등 IT 인프라를 대여해 주는 서비스
     - AWS EC2, S3 등
-2. **PaaS**(Platform as a Service)
+2. **PaaS** (Platform as a Service)
     - IaaS에서 한 번 더 추상화 한 서비스
     - 한 번 더 추상화했기 때문에 많은 기능이 자동화되어 있음
     - AWS Beanstalk, Heroku 등
-3. **SaaS**(Software as a Service)
+3. **SaaS** (Software as a Service)
     - 소프트웨어 서비스
     - Google Drive, Drobbox 등
 
@@ -92,11 +94,23 @@
 ---
 
 ## 5) Amazon Linux 서버 설정
-1. Java 11 설치
+### 1. Java 설치
+
+- 다음의 명령어로 프로젝트에서 사용하는 Java 버전에 맞춰 Java를 설치한다.
+
+  - Java 8 설치
+
+    ```linux
+    sudo yum install -y java-1.8.0-openjdk-devel.x86_64
+     sudo /usr/sbin/alternatives --config java
+     sudo yum remove java-1.7.0-openjdk
+    ```
+
+  - Java 11 설치
 
     ```console
     sudo yum install java-11-amazon-corretto-headless
-    sudo alternatives --config java
+     sudo alternatives --config java
     ```
 
 2. Timezone 변경
