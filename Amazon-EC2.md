@@ -129,4 +129,4 @@
     sudo reboot
     ```
   
-![image](https://user-images.githubusercontent.com/66625672/168092568-eb79d2db-84f3-4ace-80a4-c6a4aa1799a9.png)
+    ![image](https://user-images.githubusercontent.com/66625672/168092568-eb79d2db-84f3-4ace-80a4-c6a4aa1799a9.png)
