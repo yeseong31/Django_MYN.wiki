@@ -113,20 +113,20 @@
      sudo alternatives --config java
     ```
 
-2. Timezone 변경
+### 2. Timezone 변경
 
-    ```console
-    sudo rm /etc/localtime
-    sudo ln -s /usr/share/zoneinfo/Asia/Seoul /etc/localtime
-    ```
+  ```console
+  sudo rm /etc/localtime
+  sudo ln -s /usr/share/zoneinfo/Asia/Seoul /etc/localtime
+  ```
   
-3. Hostname 변경
-    - [Amazon EC2의 Linux 인스턴스용 사용 설명서](https://docs.aws.amazon.com/ko_kr/AWSEC2/latest/UserGuide/set-hostname.html) 참고
+### 3. Hostname 변경
+
+- [Amazon EC2의 Linux 인스턴스용 사용 설명서](https://docs.aws.amazon.com/ko_kr/AWSEC2/latest/UserGuide/set-hostname.html) 참고
 
     ```console
     sudo hostnamectl set-hostname webserver.mynproject.com
     sudo reboot
     ```
   
-    ![image](https://user-images.githubusercontent.com/66625672/168092568-eb79d2db-84f3-4ace-80a4-c6a4aa1799a9.png)
-  
+![image](https://user-images.githubusercontent.com/66625672/168092568-eb79d2db-84f3-4ace-80a4-c6a4aa1799a9.png)
