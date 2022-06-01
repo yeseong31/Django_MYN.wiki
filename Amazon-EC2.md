@@ -100,7 +100,7 @@
 
   - Java 8 설치
 
-    ```linux
+    ```console
     sudo yum install -y java-1.8.0-openjdk-devel.x86_64
      sudo /usr/sbin/alternatives --config java
      sudo yum remove java-1.7.0-openjdk
